@@ -1,38 +1,30 @@
-body{
-	background-color: #f6f5f3;
+﻿/* VoteVerse Custom Styles */
+body {
+    font-family: 'Inter', system-ui, -apple-system, sans-serif;
 }
 
-ul {
-  list-style-type: none;
-  margin: 0;
-  padding: 0;
-  overflow: hidden;
-  background-color: #333;
+.candidate-card {
+    transition: all 0.2s ease;
 }
 
-li {
-  float: left;
+.candidate-card:hover {
+    transform: translateY(-2px);
 }
 
-li a {
-  display: block;
-  color: rgb(0, 255, 255);
-  text-align: center;
-  padding: 14px 16px;
-  text-decoration: none;
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
 }
 
-li a:hover:not(.active) {
-  background-color: #111;
+::-webkit-scrollbar-track {
+    background: #f1f1f1;
 }
 
-.active {
-  background-color: #04AA6D;
+::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
 }
 
-.center {
-	margin-top: 3mm;
-   text-align: center;
-  border: 1px solid green;
+::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
 }
-

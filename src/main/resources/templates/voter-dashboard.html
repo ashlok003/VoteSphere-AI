@@ -1,0 +1,135 @@
+﻿<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:replace="~{base::layout(~{::section})}">
+<head>
+    <meta charset="UTF-8">
+    <title>Voter Dashboard - VoteVerse</title>
+</head>
+<body>
+<section class="py-8 px-4">
+    <div class="max-w-7xl mx-auto">
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Voter Dashboard</h1>
+                <p class="text-gray-600">Manage your voting profile and cast your vote</p>
+            </div>
+            <span th:if="${#session.getAttribute('role')}" class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded-full text-sm font-medium th:text="${#session.getAttribute('role')}">USER</span>
+        </div>
+
+        <!-- Profile Card -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6 mb-8">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4 flex items-center gap-2">
+                <i class="fa-solid fa-user text-indigo-600"></i> Your Profile
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider mb-1">Name</p>
+                    <p class="text-gray-900 font-medium" th:text="${#session.getAttribute('userName')}">John Doe</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider mb-1">Email</p>
+                    <p class="text-gray-900 font-medium" th:text="${#session.getAttribute('userEmail')}">john@example.com</p>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-500 uppercase tracking-wider mb-1">Voting Status</p>
+                    <span class="px-3 py-1 rounded-full text-sm font-medium" th:class="${#session.getAttribute('votingStatus')} == 'Voted' ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700'" th:text="${#session.getAttribute('votingStatus')}">Not Voted</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Voting Section -->
+        <div class="bg-white rounded-2xl shadow-sm border border-gray-200 p-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-6 flex items-center gap-2">
+                <i class="fa-solid fa-ballot text-indigo-600"></i> Cast Your Vote
+            </h2>
+            <div th:if="${#session.getAttribute('votingStatus')} == 'Voted'" class="bg-blue-50 border border-blue-200 rounded-xl p-6 text-center">
+                <div class="text-4xl mb-3">&#10004;</div>
+                <h3 class="text-lg font-semibold text-gray-900 mb-2">You have already voted</h3>
+                <p class="text-gray-600">Thank you for participating in the election!</p>
+            </div>
+            <div th:unless="${#session.getAttribute('votingStatus')} == 'Voted'" id="votingForm" class="space-y-4">
+                <div id="candidatesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Candidates loaded via JavaScript -->
+                </div>
+                <div class="mt-6">
+                    <button type="button" id="voteBtn" class="w-full px-6 py-3 bg-indigo-600 text-white rounded-xl font-semibold hover:bg-indigo-700 transition shadow-lg hover:shadow-xl disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        Cast Vote
+                    </button>
+                </div>
+                <div id="voteResult" class="mt-4 hidden"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Fetch candidates and handle voting via JWT API
+        const token = localStorage.getItem('jwt_token');
+        const candidatesList = document.getElementById('candidatesList');
+        const voteBtn = document.getElementById('voteBtn');
+        const voteResult = document.getElementById('voteResult');
+        let selectedCandidate = null;
+
+        async function loadCandidates() {
+            try {
+                const response = await fetch('/api/candidates', {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+                const candidates = await response.json();
+                candidatesList.innerHTML = candidates.map(c => `
+                    <div class="border rounded-xl p-4 hover:border-indigo-300 hover:shadow-md transition cursor-pointer group candidate-card" data-name="${c.name}">
+                        <div class="h-16 bg-indigo-50 rounded-lg flex items-center justify-center mb-3 group-hover:bg-indigo-100 transition">
+                            <i class="fa-solid fa-person text-indigo-600 text-2xl"></i>
+                        </div>
+                        <h3 class="font-semibold text-gray-900">${c.name}</h3>
+                        <p class="text-sm text-gray-500">Votes: ${c.voteCount}</p>
+                    </div>
+                `).join('');
+
+                document.querySelectorAll('.candidate-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        document.querySelectorAll('.candidate-card').forEach(c => {
+                            c.classList.remove('ring-2', 'ring-indigo-600', 'border-indigo-600');
+                            c.classList.add('border-gray-200');
+                        });
+                        card.classList.remove('border-gray-200');
+                        card.classList.add('ring-2', 'ring-indigo-600', 'border-indigo-600');
+                        selectedCandidate = card.getAttribute('data-name');
+                        voteBtn.disabled = false;
+                    });
+                });
+            } catch (error) {
+                console.error('Error loading candidates:', error);
+            }
+        }
+
+        voteBtn.addEventListener('click', async () => {
+            if (!selectedCandidate) return;
+            try {
+                const response = await fetch('/api/candidates/vote', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({ candidateName: selectedCandidate })
+                });
+                if (response.ok) {
+                    voteResult.classList.remove('hidden');
+                    voteResult.className = 'mt-4 p-4 bg-green-50 border border-green-200 rounded-lg text-green-700';
+                    voteResult.innerHTML = '<strong>Vote cast successfully!</strong> Thank you for participating.';
+                    voteBtn.disabled = true;
+                    loadCandidates();
+                } else {
+                    throw new Error('Vote failed');
+                }
+            } catch (error) {
+                voteResult.classList.remove('hidden');
+                voteResult.className = 'mt-4 p-4 bg-red-50 border border-red-200 rounded-lg text-red-700';
+                voteResult.innerHTML = '<strong>Failed to cast vote.</strong> Please try again.';
+            }
+        });
+
+        loadCandidates();
+    </script>
+</section>
+</body>
+</html>
