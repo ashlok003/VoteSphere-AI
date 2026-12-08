@@ -20,12 +20,14 @@ public class UserDetailsServiceImpl implements UserDetailsService {
     }
 
     @Override
-    public UserDetails loadUserByUsername(String email) throws UsernameNotFoundException {
-        User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new UsernameNotFoundException("User not found with email: " + email));
+    public UserDetails loadUserByUsername(String loginId) throws UsernameNotFoundException {
+        User user = userRepository.findByEmail(loginId)
+                .map(u -> u)
+                .or(() -> userRepository.findByPhone(loginId))
+                .orElseThrow(() -> new UsernameNotFoundException("User not found with email or phone: " + loginId));
 
         return org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
+                .withUsername(user.getEmail() != null && !user.getEmail().isEmpty() ? user.getEmail() : user.getPhone())
                 .password(user.getPassword())
                 .authorities(Collections.singletonList(new SimpleGrantedAuthority(user.getRole())))
                 .accountExpired(false)
